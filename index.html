@@ -36,6 +36,7 @@ canvas{max-width:100%;max-height:80vh;display:block;margin:auto;background:repea
 <label><span id="vl">Upvotes</span><input id="votes" value="12.4k"></label>
 <label>Comments<input id="com" value="843"></label>
 </div>
+<button type="button" id="rand">Randomize stats</button>
 <label>Avatar (optional)<input type="file" id="av" accept="image/*"></label>
 <label>Layout<select id="layout"><option value="card">Card only</option><option value="shorts">Shorts overlay (1080×1920, transparent)</option><option value="thumb">Thumbnail (1080×1920, solid)</option></select></label>
 <div class="row">
@@ -141,6 +142,16 @@ $('f').addEventListener('input',e=>{
   img.src=URL.createObjectURL(file);
 });
 $('f').addEventListener('submit',e=>e.preventDefault());
+function randomStats(){
+  const int=(a,b)=>Math.floor(a+Math.random()*(b-a+1));
+  const short=n=>n>=1000?(n/1000).toFixed(1)+'k':String(n);
+  const up=int(800,45000);
+  $('age').value=int(2,23)+'h';
+  $('votes').value=short(up);
+  $('com').value=short(Math.max(20,Math.floor(up*(0.02+Math.random()*0.08))));
+  draw();
+}
+$('rand').onclick=randomStats;
 $('save').onclick=()=>$('c').toBlob(async data=>{
   const filename=`${$('style').value}-${$('layout').value}.png`;
   try{
