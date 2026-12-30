@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Post Banner Maker</title>
+<meta name="claude:search" content="Make Reddit-style or Facebook-style post images for story videos. Type the text and names, choose a theme and layout, preview live, and save a PNG as a card, Shorts overlay or thumbnail.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f4f5f7;--fg:#161a1d;--box:#fff;--line:#d5d9de;color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#121416;--fg:#eef0f2;--box:#1d2023;--line:#353a3f;color-scheme:dark}}
+:root[data-theme=dark]{--bg:#121416;--fg:#eef0f2;--box:#1d2023;--line:#353a3f;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px system-ui,sans-serif}
+main{display:flex;flex-wrap:wrap;gap:20px;padding:20px;max-width:980px;margin:auto}
+form,section{flex:1 1 300px;min-width:0}
+h1{font-size:20px;margin:0 0 12px}
+label{display:block;margin-bottom:10px;font-size:13px}
+input,select,textarea,button{display:block;width:100%;margin-top:4px;padding:8px;font:inherit;color:var(--fg);background:var(--box);border:1px solid var(--line);border-radius:8px}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+button{background:#2563eb;color:#fff;border:0;cursor:pointer}
+canvas{max-width:100%;max-height:80vh;display:block;margin:auto;background:repeating-conic-gradient(#8883 0 25%,transparent 0 50%) 0 0/20px 20px}
+</style>
+<main>
+<form id="f">
+<h1>Post Banner Maker</h1>
+<div class="row">
+<label>Style<select id="style"><option value="reddit">Reddit</option><option value="fb">Facebook</option></select></label>
+<label>Theme<select id="theme"><option>dark</option><option>light</option></select></label>
+</div>
+<label>Post text<textarea id="text" rows="4">[WP] You wake up to find every clock in the world counting down, and yours is different.</textarea></label>
+<div class="row">
+<label><span id="gl">Subreddit</span><input id="group" value="WritingPrompts"></label>
+<label>Username<input id="user" value="story_teller"></label>
+</div>
+<div class="row">
+<label>Age<input id="age" value="5h"></label>
+<label><span id="vl">Upvotes</span><input id="votes" value="12.4k"></label>
+<label>Comments<input id="com" value="843"></label>
+</div>
+<label>Avatar (optional)<input type="file" id="av" accept="image/*"></label>
+<label>Layout<select id="layout"><option value="card">Card only</option><option value="shorts">Shorts overlay (1080×1920, transparent)</option><option value="thumb">Thumbnail (1080×1920, solid)</option></select></label>
+<div class="row">
+<label>Thumbnail color<input type="color" id="color" value="#ff4500"></label>
+<label>Thumbnail image (optional)<input type="file" id="bg" accept="image/*"></label>
+</div>
+<button type="button" id="save">Save PNG</button>
+<p id="msg" role="status"></p>
+</form>
+<section><canvas id="c"></canvas></section>
+</main>
+<script>
+const $=id=>document.getElementById(id), pics={};
+const FONT='"Segoe UI",Helvetica,Arial,sans-serif';
+function font(x,size,bold){x.font=`${bold?700:400} ${size}px ${FONT}`}
+function wrap(x,text,max){
+  const out=[];
+  for(const para of text.split('\n')){
+    let line='';
+    for(const word of para.split(/\s+/).filter(Boolean)){
+      const t=line?line+' '+word:word;
+      if(x.measureText(t).width<=max){line=t;continue}
+      if(line)out.push(line);
+      line='';
+      for(const ch of word){if(x.measureText(line+ch).width>max){out.push(line);line=''}line+=ch}
+    }
+    out.push(line);
+  }
+  return out;
+}
+function cover(x,img,px,py,w,h){
+  const s=Math.max(w/img.width,h/img.height);
+  x.drawImage(img,(img.width-w/s)/2,(img.height-h/s)/2,w/s,h/s,px,py,w,h);
+}
+function box(x,px,py,w,h,r,color){x.fillStyle=color;x.beginPath();x.roundRect(px,py,w,h,r);x.fill()}
+function card(){
+  const fb=$('style').value==='fb', dark=$('theme').value==='dark';
+  const bg=dark?(fb?'#242526':'#0e1113'):'#fff', fg=dark?'#f2f4f5':'#0f1a1c';
+  const mute=dark?'#9aa8b0':'#65676b', pill=dark?'#2a3236':'#e5ebee', accent=fb?'#1877f2':'#ff4500';
+  const c=document.createElement('canvas'), x=c.getContext('2d'), W=880, P=36;
+  const size=fb?36:40, lh=size*1.32;
+  font(x,size,!fb);
+  const lines=wrap(x,$('text').value,W-P*2);
+  const ty=P+88, end=ty+lines.length*lh+24;
+  c.width=W;c.height=end+56+P;
+  box(x,0,0,W,c.height,fb?18:28,bg);
+  x.save();x.beginPath();x.arc(P+32,P+32,32,0,7);x.clip();
+  const name=fb?$('user').value:$('group').value;
+  if(pics.av)cover(x,pics.av,P,P,64,64);
+  else{x.fillStyle=accent;x.fillRect(P,P,64,64);x.fillStyle='#fff';font(x,32,true);x.textAlign='center';x.textBaseline='middle';x.fillText([...name][0]?.toUpperCase()||'?',P+32,P+34)}
+  x.restore();
+  x.textBaseline='middle';x.textAlign='left';
+  const head=fb?$('user').value:'r/'+$('group').value;
+  x.fillStyle=fg;font(x,26,true);x.fillText(head,P+82,P+17);
+  const hw=x.measureText(head).width;
+  x.fillStyle=mute;font(x,23);
+  if(fb)x.fillText($('age').value+' · Public',P+82,P+49);
+  else{x.fillText('  •  '+$('age').value,P+82+hw,P+17);x.fillText('u/'+$('user').value,P+82,P+49)}
+  x.fillStyle=fg;font(x,size,!fb);x.textBaseline='top';
+  lines.forEach((l,i)=>x.fillText(l,P,ty+i*lh));
+  x.textBaseline='middle';font(x,24);
+  const mid=end+28, v=$('votes').value, n=$('com').value;
+  if(fb){
+    x.fillStyle=pill;x.fillRect(P,end,W-P*2,2);
+    x.fillStyle=accent;x.beginPath();x.arc(P+18,mid+6,18,0,7);x.fill();
+    x.font='20px sans-serif';x.fillText('👍',P+8,mid+7);
+    font(x,24);x.fillStyle=mute;x.fillText(v,P+46,mid+6);
+    x.textAlign='right';x.fillText(n+' comments',W-P,mid+6);
+  }else{
+    const vw=x.measureText('▲  '+v+'  ▼').width+44, cw=x.measureText('💬 '+n).width+44;
+    box(x,P,end,vw,56,28,pill);box(x,P+vw+16,end,cw,56,28,pill);
+    x.fillStyle=accent;x.fillText('▲',P+22,mid);
+    x.fillStyle=fg;x.fillText(v,P+22+x.measureText('▲  ').width,mid);
+    x.fillStyle=mute;x.textAlign='right';x.fillText('▼',P+vw-22,mid);
+    x.textAlign='left';x.fillStyle=fg;x.fillText('💬 '+n,P+vw+38,mid);
+  }
+  return c;
+}
+function draw(){
+  const fb=$('style').value==='fb';
+  $('gl').textContent=fb?'Subreddit (unused)':'Subreddit';
+  $('group').disabled=fb;
+  $('vl').textContent=fb?'Likes':'Upvotes';
+  const k=card(), c=$('c'), x=c.getContext('2d'), mode=$('layout').value;
+  if(mode==='card'){c.width=k.width;c.height=k.height;x.drawImage(k,0,0);return}
+  c.width=1080;c.height=1920;
+  if(mode==='thumb'){
+    if(pics.bg)cover(x,pics.bg,0,0,1080,1920);
+    else{x.fillStyle=$('color').value;x.fillRect(0,0,1080,1920)}
+  }
+  const s=Math.min(1,1400/k.height), w=k.width*s, h=k.height*s;
+  const y=mode==='thumb'?(1920-h)/2:Math.max(220,800-h/2);
+  x.drawImage(k,(1080-w)/2,y,w,h);
+}
+$('f').addEventListener('input',e=>{
+  const id=e.target.id;
+  if(e.target.type!=='file')return draw();
+  const file=e.target.files[0];
+  if(!file){delete pics[id];return draw()}
+  const img=new Image();
+  img.onload=()=>{pics[id]=img;draw()};
+  img.onerror=()=>$('msg').textContent='That image could not be read.';
+  img.src=URL.createObjectURL(file);
+});
+$('f').addEventListener('submit',e=>e.preventDefault());
+$('save').onclick=()=>$('c').toBlob(async data=>{
+  const filename=`${$('style').value}-${$('layout').value}.png`;
+  try{
+    if(window.claude?.use){
+      const d=await window.claude.use('downloads');
+      if(!d){$('msg').textContent='Saving is not available in this view.';return}
+      await d.save({filename,data});
+    }else{
+      const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;a.click();
+    }
+    $('msg').textContent='';
+  }catch(e){$('msg').textContent='The file was not saved.'}
+});
+draw();
+</script>
+</html>
